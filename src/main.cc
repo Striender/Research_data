@@ -1306,11 +1306,17 @@ int main(int argc, char** argv)
     cout << "L1d sets: " << L1D_SET << endl;
     cout << "L1d ways: " << L1D_WAY << endl;
     cout << "L1d block size: " << BLOCK_SIZE << endl << endl ;
+    cout << "L2C Size: " << L2C_SET * L2C_WAY * BLOCK_SIZE / (1024 * 1024) << " MB" << "     L2C Latency: "<< L2C_LATENCY <<endl;
+    cout << "L2C sets: " << L2C_SET << endl;
+    cout << "L2C ways: " << L2C_WAY << endl;
+    cout << "L2C block size: " << BLOCK_SIZE << endl << endl;
     cout << "LLC sets: " << LLC_SET << endl;
     cout << "LLC ways: " << LLC_WAY << endl;
     cout << "LLC block size: " << BLOCK_SIZE << endl;
     cout << "LLC Latency: " << LLC_LATENCY << endl;
+#if (defined(REMOVE_LLC) && (REMOVE_LLC == 1)) || (defined(define_remove_llc) && (define_remove_llc == 1))
     cout << "LLC Removed: " << (REMOVE_LLC ? "true" : "false") << endl;
+#endif
     cout << "======================================================================" << endl << endl;
 
 #ifdef CAPTURE_DYNAMIC_ENERGY_PROFILE
