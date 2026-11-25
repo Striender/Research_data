@@ -71,9 +71,7 @@ class ReuseDistanceTracker {
     {
         int64_t rd = 0;
 
-        for (auto it = set_state.lru_stack.begin();
-             it != set_state.lru_stack.end() && rd < MID_REUSE_LIMIT;
-             ++it, ++rd) {
+        for (auto it = set_state.lru_stack.begin(); it != set_state.lru_stack.end() && rd < MID_REUSE_LIMIT; ++it, ++rd) {
             if (*it == line_addr)
                 return rd;
         }
@@ -102,12 +100,7 @@ class ReuseDistanceTracker {
 static ReuseDistanceTracker l1d_tracker[NUM_CPUS];
 static ReuseDistanceTracker l2c_tracker[NUM_CPUS];
 
-static void record_access(ReuseDistanceTracker tracker[],
-                          uint32_t cpu,
-                          uint64_t addr,
-                          uint8_t type,
-                          uint32_t num_set,
-                          uint32_t num_way)
+static void record_access(ReuseDistanceTracker tracker[], uint32_t cpu, uint64_t addr, uint8_t type, uint32_t num_set, uint32_t num_way)
 {
     if (type == PREFETCH)
         return;
@@ -116,11 +109,12 @@ static void record_access(ReuseDistanceTracker tracker[],
     tracker[cpu].access(line_addr, num_set, num_way);
 }
 
-static void print_bins(const char *name,
-                       const char *way_name,
-                       const uint64_t bins[3])
+static void print_bins(const char *name, const char *way_name, const uint64_t bins[3])
 {
+    ReuseDistanceTracker tracker;
+    uint64_t cold_count = tracker.cold_count;
     std::cout << "==============================================" << std::endl;
+    std::cout << "Cold misses: " << cold_count << std::endl;
     std::cout << name << " reuse distance bin frequency table" << std::endl;
     std::cout << "reuse_distance_bin,frequency" << std::endl;
     std::cout << "short[0-" << way_name << ")," << bins[0] << std::endl;
