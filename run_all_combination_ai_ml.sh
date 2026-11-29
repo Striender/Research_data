@@ -8,6 +8,7 @@ set -o pipefail
 TOTAL_CORES=${1:? "TOTAL_CORES required"}
 RP_SELECTOR=""
 RP_MODE="sequential"
+PREFETCHER_SELECTOR="${4-}"
 
 if [[ $# -ge 2 ]]; then
     if [[ "$2" == "p" ]]; then
@@ -26,7 +27,7 @@ fi
 ###############################################################################
 TRACE_DIR=/home/sweta/traces/AI_ML/
 
-RESULT_ROOT=results_bingo/removing_llc/2KB
+RESULT_ROOT=results_bingo/BPS-2_work/L2C_Sensitivity/256MB
 
 BIN_DIR=bin
 
@@ -83,6 +84,17 @@ PREFETCHER_COMBINATIONS=(
   #"no:sms"
   "no:no"
 )
+
+if [[ -n "$PREFETCHER_SELECTOR" ]]; then
+    if [[ "$PREFETCHER_SELECTOR" != *:* ||
+          -z "${PREFETCHER_SELECTOR%%:*}" ||
+          -z "${PREFETCHER_SELECTOR##*:}" ]]; then
+        echo "❌ Invalid prefetcher combination: $PREFETCHER_SELECTOR"
+        echo "Usage: <L1_PREFETCHER>:<L2_PREFETCHER>"
+        exit 1
+    fi
+    PREFETCHER_COMBINATIONS=("$PREFETCHER_SELECTOR")
+fi
 
 
 ###############################################################################
@@ -226,7 +238,11 @@ run_single_rp() {
     [ "$j" -le 7 ] && base="lru" || base="srrip"
     pol=${repl_policies[$((j-1))]}
 
-    binary="$BIN_DIR/hashed_perceptron-no-${L1_BIN}-${L2_BIN}-no-no-no-no-lru-lru-${l1d_repl}-${base}-${pol}-lru-lru-lru-1core-no"
+    if [[ "$RP_MODE" == "baseline" ]]; then
+        binary="$BIN_DIR/hashed_perceptron-no-${L1_BIN}-${L2_BIN}-no-no-no-no-lru-lru-lru-lru-lru-lru-lru-lru-1core-no"
+    else
+        binary="$BIN_DIR/hashed_perceptron-no-${L1_BIN}-${L2_BIN}-no-no-no-no-lru-lru-${l1d_repl}-${base}-${pol}-lru-lru-lru-1core-no"
+    fi
 
     if [ ! -x "$binary" ]; then
         echo "❌ Binary not found: $binary"

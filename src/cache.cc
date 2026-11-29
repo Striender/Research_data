@@ -3141,12 +3141,12 @@ void CACHE::fill_cache(uint32_t set, uint32_t way, PACKET *packet)
     {
         if (block[set][way].valid && warmup_complete[packet->cpu] && block[set][way].warmup == 0)
         {   
-            if(NAME == "L1D" && (block[set][way].type == LOAD && block[set][way].is_prefetched == 0)){
-                cout << NAME << " " << "Demand   "
-                     //<< " IP: 0x" << hex << block[set][way].ip
-                     << " ADDRESS: 0x" << hex << (block[set][way].address << LOG2_BLOCK_SIZE) << dec
-                     << " REUSE: " << block[set][way].reuse_counter << endl;
-            }
+            //if(NAME == "L1D" && (block[set][way].type == LOAD && block[set][way].is_prefetched == 0)){
+            //    cout << NAME << " " << "Demand   "
+            //         //<< " IP: 0x" << hex << block[set][way].ip
+            //         << " ADDRESS: 0x" << hex << (block[set][way].address << LOG2_BLOCK_SIZE) << dec
+            //         << " REUSE: " << block[set][way].reuse_counter << endl;
+            //}
             //if (NAME == "L1D" && block[set][way].is_prefetched)
             //{
             //    cout << NAME << " " << "Prefetch   "

@@ -27,10 +27,12 @@ elif [ "$#" -eq 3 ] ; then
 
 elif [ "$#" -eq 4 ] ; then
     j=$3
-    if (( j < 8 )); then
-        ./build_champsim.sh hashed_perceptron no $1 $2 no no no no lru lru srrip lru "${repl_policies[$((j-1))]}" lru lru lru $4 no
+    if [ "$4" = "baseline" ]; then
+        ./build_champsim.sh hashed_perceptron no $1 $2 no no no no lru lru lru lru lru lru lru lru 1 no
+    elif (( j < 8 )); then
+        ./build_champsim.sh hashed_perceptron no $1 $2 no no no no lru lru lru lru "${repl_policies[$((j-1))]}" lru lru lru 1 no
     else
-        ./build_champsim.sh hashed_perceptron no $1 $2 no no no no lru lru srrip srrip "${repl_policies[$((j-1))]}" lru lru lru $4 no
+        ./build_champsim.sh hashed_perceptron no $1 $2 no no no no lru lru lru srrip "${repl_policies[$((j-1))]}" lru lru lru 1 no
     fi
     
 

@@ -50,19 +50,20 @@ def save_json_data(file_path, data):
     except IOError as e:
         print(f"Warning: Could not save the cache/log file at {file_path}: {e}")
 
-PARSER_CACHE_VERSION = 2
+PARSER_CACHE_VERSION = 3
 FULL_NUMBER_PATTERN = r"([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
 
 def parse_champsim_file(filepath):
     """
     Parses a single ChampSim output file to extract only load MPKI metrics
-    for L1D, L2C, and LLC.
+    for L1D, L2C, and LLC, including LLC Load Hit%.
     """
     metrics = {
         "Trace File": os.path.basename(filepath) if filepath else None,
         "L1D Load MPKI": None,
         "L2C Load MPKI": None,
         "LLC Load MPKI": None,
+        "LLC Load Hit%": None,
         "DTLB Load MPKI": None,
         "STLB Load MPKI": None,
     }
@@ -86,6 +87,10 @@ def parse_champsim_file(filepath):
             llc_load_match = re.search(rf"LLC LOAD\s+ACCESS:\s+\d+\s+HIT:\s+\d+\s+MISS:\s+\d+.*?MPKI:\s+{FULL_NUMBER_PATTERN}", content)
             if llc_load_match:
                 metrics["LLC Load MPKI"] = llc_load_match.group(1)
+
+            llc_hit_match = re.search(rf"LLC LOAD\s+ACCESS:\s+\d+\s+HIT:\s+\d+\s+MISS:\s+\d+\s+HIT %:\s*{FULL_NUMBER_PATTERN}", content)
+            if llc_hit_match:
+                metrics["LLC Load Hit%"] = llc_hit_match.group(1)
 
             dtlb_load_match = re.search(r"DTLB LOAD TRANSLATION ACCESS:\s+\d+\s+HIT:\s+\d+\s+MISS:\s+\d+.*?MPKI:\s*" + FULL_NUMBER_PATTERN, content)
             if dtlb_load_match:
@@ -116,9 +121,9 @@ def main():
     formatted Excel file with multiple sheets, preserving user-added sheets.
     """
     # --- CONFIGURATION ---
-    RESULTS_DIR = "../results_bingo/removing_llc/"
-    OUTPUT_DIR = "../Excel_Output/removing_llc/"
-    EXCEL_OUTPUT_FILE = "Load_MPKI.xlsx"
+    RESULTS_DIR = "../BPS1/Utility_of_Prefetchers/Spec/"
+    OUTPUT_DIR = "../Excel_Output/BPS1/"
+    EXCEL_OUTPUT_FILE = "Spec_Load_MPKI.xlsx"
     PROCESSED_LOG_FILE = os.path.join(OUTPUT_DIR, ".processed_files.log")
     DATA_CACHE_FILE = os.path.join(OUTPUT_DIR, ".data_cache.json")
     # -------------------

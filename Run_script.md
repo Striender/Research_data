@@ -11,7 +11,7 @@ run_all_combination_ai_ml.sh
 ## Basic syntax
 
 ```bash
-./run_all_combination_ai_ml.sh <TOTAL_CORES> [RP_SELECTOR] [MODE]
+./run_all_combination_ai_ml.sh <TOTAL_CORES> [RP_SELECTOR] [MODE] [PREFETCHER_COMBINATION]
 ```
 
 ### Arguments
@@ -21,6 +21,16 @@ run_all_combination_ai_ml.sh
 | `TOTAL_CORES` |      Yes | Maximum number of cores/process slots to use         |
 | `RP_SELECTOR` |       No | Select one or more replacement-policy configurations |
 | `MODE`        |       No | Use `p` to parallelize replacement policies          |
+| `PREFETCHER_COMBINATION` | No | Run only one `L1:L2` prefetcher combination |
+
+The optional prefetcher combination must use the format:
+
+```text
+<L1_PREFETCHER>:<L2_PREFETCHER>
+```
+
+If it is omitted, the combinations listed in `PREFETCHER_COMBINATIONS` inside
+the script are used.
 
 ---
 
@@ -204,34 +214,50 @@ It runs only RP14.
 
 ---
 
-# Current active prefetcher combination
+# Current prefetcher combinations
 
 The current script contains:
 
 ```bash
 PREFETCHER_COMBINATIONS=(
-  "no:sms"
+  "bingo_dpc3:no"
+  "no:no"
 )
 ```
 
-Therefore, the active configuration is:
+These combinations run by default:
 
 ```text
-L1D prefetcher: no
-L2 prefetcher: SMS
+L1D prefetcher: bingo_dpc3, L2 prefetcher: no
+L1D prefetcher: no,         L2 prefetcher: no
 ```
 
-The output directory is:
+To run only one prefetcher combination from the terminal, pass it as the
+fourth argument:
 
 ```text
-./results/ai_ml/SMS/pref_l2/sms/
+./run_all_combination_ai_ml.sh 120 10 baseline bingo_dpc3:no
 ```
 
-For RP14, the output directory will be:
+This runs RP10 using `bingo_dpc3` as the L1 prefetcher and `no` as the L2
+prefetcher. For example:
 
-```text
-./results/ai_ml/SMS/pref_l2/sms/exp14_srrip_mockingjay/
+```bash
+# Run one prefetcher combination with all replacement policies
+./run_all_combination_ai_ml.sh 120 "" sequential vberti:spp
+
+# Run one prefetcher combination with selected policies in parallel
+./run_all_combination_ai_ml.sh 120 rp:5,6,14 p vberti:spp
 ```
+
+The `baseline` mode uses the all-LRU baseline binary. For example:
+
+```bash
+./run_all_combination_ai_ml.sh 120 10 baseline no:no
+```
+
+The fourth argument selects the prefetcher combination only; it does not
+change the replacement-policy selection.
 
 ---
 
@@ -386,5 +412,10 @@ Then execute it using:
 
 # Run only RP14 with p mode
 ./run_all_combination_ai_ml.sh 120 14 p
-```
 
+# Run only bingo_dpc3 (L1) and no (L2)
+./run_all_combination_ai_ml.sh 120 10 baseline bingo_dpc3:no
+
+# Run only vberti (L1) and spp (L2), with selected RPs in parallel
+./run_all_combination_ai_ml.sh 120 rp:5,6,14 p vberti:spp
+```

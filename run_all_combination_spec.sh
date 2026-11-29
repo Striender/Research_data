@@ -30,12 +30,12 @@ fi
 ###############################################################################
 # PATHS & CONSTANTS
 ###############################################################################
-TRACE_DIR=./tracer/traces/
-RESULT_ROOT=./results/ass/
+TRACE_DIR=./tracer/spec_traces/
+RESULT_ROOT=./BPS1/Utility_of_Prefetchers/Spec/
 BIN_DIR=./bin
 
 WARMUP=50000000
-SIM=50000000
+SIM=200000000
 MAX_CORES_PER_COMBO=45
 
 ###############################################################################
@@ -55,7 +55,7 @@ PREFETCHER_COMBINATIONS=(
   #"mlop_dpc3:bingo_dpc3"
   #
 #
-  "ipcp_isca2020:no"
+  #"ipcp_isca2020:no"
   #"mlop_dpc3:no"
   #"vberti:no" 
 
@@ -63,10 +63,11 @@ PREFETCHER_COMBINATIONS=(
   #"no:bingo_dpc3"
   #"no:ppf"
   #"no:ip_stride"
-  #"no:no"
+  "no:no"
   #"bingo_dpc3:bingo_dpc3"
-  "test:no"
-  "ip_stride:no"
+  #"test:no"
+  #"ip_stride:no"
+  "bingo_dpc3:no"
 )
 
 ###############################################################################

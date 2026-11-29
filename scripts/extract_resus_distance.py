@@ -3,9 +3,9 @@
 import os
 import csv
 
-ROOT_DIR = "../results_bingo/pref_l1_l2/"
+ROOT_DIR = "../results_bingo/cache_seni_test1/48KB/baseline"
 
-OUTPUT_CSV = "../Excel_Output/aiml_bingo/bingo+bingo_reuse_distance_summary.csv"
+OUTPUT_CSV = "../Excel_Output/aiml_bingo/baseline_cache_seni_test1_48KB_reuse_distance.csv"
 
 CACHE_BINS = {
     "l1d": [

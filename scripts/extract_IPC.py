@@ -97,8 +97,8 @@ def main():
     formatted Excel file with multiple sheets, preserving user-added sheets.
     """
     # --- CONFIGURATION ---
-    RESULTS_DIR = "../results_bingo/removing_llc/"
-    OUTPUT_DIR = "../Excel_Output/removing_llc/"
+    RESULTS_DIR = "../results_bingo/BPS-2_work/L2C_Sensitivity"
+    OUTPUT_DIR = "../Excel_Output/BPS2/"
     EXCEL_OUTPUT_FILE = "IPC.xlsx"
     PROCESSED_LOG_FILE = os.path.join(OUTPUT_DIR, ".processed_files.log")
     DATA_CACHE_FILE = os.path.join(OUTPUT_DIR, ".data_cache.json")
@@ -136,7 +136,7 @@ def main():
         path_parts = relative_path.split(os.sep)
 
         group_key, experiment = None, None
-        
+
         if len(path_parts) == 4: # Edge case for nested directories: results/pref_l1/berti/exp1/subdir
             cache, size , prefetcher, experiment = path_parts
             group_key = f"{cache}_{size}_{prefetcher}"

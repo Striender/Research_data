@@ -17,7 +17,8 @@ class ReuseDistanceTracker {
 
     int64_t access(uint64_t line_addr, uint32_t num_set, uint32_t num_way)
     {
-        uint32_t set = line_addr % num_set;
+        uint32_t set_mask = (1 << lg2(num_set)) - 1;
+        uint32_t set = line_addr & set_mask;
         SetState &set_state = set_states[set];
 
         access_count++;
@@ -109,12 +110,10 @@ static void record_access(ReuseDistanceTracker tracker[], uint32_t cpu, uint64_t
     tracker[cpu].access(line_addr, num_set, num_way);
 }
 
-static void print_bins(const char *name, const char *way_name, const uint64_t bins[3])
+static void print_bins(const char *name, const char *way_name, const uint64_t bins[3], uint64_t cold_count)
 {
-    ReuseDistanceTracker tracker;
-    uint64_t cold_count = tracker.cold_count;
     std::cout << "==============================================" << std::endl;
-    std::cout << "Cold misses: " << cold_count << std::endl;
+    std::cout << name << " Cold misses: " << cold_count << std::endl;
     std::cout << name << " reuse distance bin frequency table" << std::endl;
     std::cout << "reuse_distance_bin,frequency" << std::endl;
     std::cout << "short[0-" << way_name << ")," << bins[0] << std::endl;
@@ -144,12 +143,16 @@ void reuse_distance_final_stats()
 {
     uint64_t l1d_bins[3] = {0, 0, 0};
     uint64_t l2c_bins[3] = {0, 0, 0};
+    uint64_t l1d_cold = 0;
+    uint64_t l2c_cold = 0;
 
     for (uint32_t cpu = 0; cpu < NUM_CPUS; cpu++) {
         l1d_tracker[cpu].add_bin_counts(l1d_bins);
         l2c_tracker[cpu].add_bin_counts(l2c_bins);
+        l1d_cold += l1d_tracker[cpu].cold_count;
+        l2c_cold += l2c_tracker[cpu].cold_count;
     }
 
-    print_bins("L1D", "L1D_WAY", l1d_bins);
-    print_bins("L2C", "L2C_WAY", l2c_bins);
+    print_bins("L1D", "L1D_WAY", l1d_bins, l1d_cold);
+    print_bins("L2C", "L2C_WAY", l2c_bins, l2c_cold);
 }

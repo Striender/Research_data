@@ -15,9 +15,9 @@ except ImportError:
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_RESULTS_DIR = os.path.normpath(
-    os.path.join(SCRIPT_DIR, "..", "results_bingo/cache_seni_test1")
+    os.path.join(SCRIPT_DIR, "..", "BPS1/Utility_of_Prefetchers/Spec/")
 )
-DEFAULT_OUTPUT_FILE = "../Excel_Output/Cache_sensi_test2/Prefetcher_accuracy.xlsx"
+DEFAULT_OUTPUT_FILE = "../Excel_Output/BPS1/SPEC_Prefetcher_accuracy.xlsx"
 CACHE_LEVELS = ("L1D", "L2C", "LLC")
 
 

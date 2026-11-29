@@ -80,155 +80,157 @@ workloads = [
 ]
 
 data_baseline = [
-0.123  ,
-0.2241,
-0.3186,
-0.2896,
-20.9426,
-0.2927,
-0.1355,
-18.6554,
-19.506,
-20.3263,
-0.0736,
-0.0962,
-0.0959,
-5.5438,
-0.1127,
-0.5559,
-0.5561,
-0.556,
-0.5561,
-0.556,
-0.5561,
-0.5564,
-0.5561,
-0.5562,
-0.5564,
-0.5561,
-0.5567,
-0.5561,
-0.5564,
-0.5563,
-0.5501,
-0.5504,
-0.5498,
-0.5358,
-0.5254,
-0.525,
-0.5466,
-0.5471,
-0.5466,
-2.098,
-0.4715,
-0.2077,
-0.2379,
-2.7592,
-0.2258,
-1.0675,
-0.9216,
-0.4694,
-0.1879,
-0.4715,
-2.1204,
-0.4755,
-4.0505,
-1.6906,
-0.1421,
-0.6746,
-0.1244,
-0.0616,
-0.061,
-0.1832,
-0.1302,
-0.135,
-0.1288,
-0.5002,
-0.604,
-0.1999,
-0.5082,
-0.1518
+1.023787058  ,
+1.009202538  ,
+1.195451923,
+1.03819477,
+1.065742031,
+1.035798506,
+1.013663611,
+1.066686576,
+1.070624581,
+1.065656227,
+1.005777456,
+1.061377489,
+1.008257175,
+1.114224185,
+1.003823444,
+1.032214364,
+1.040246044,
+1.027363011,
+1.027476179,
+1.046557833,
+1.040365293,
+1.030905837,
+1.027447423,
+1.036497014,
+1.039441645,
+1.027238972,
+1.038703686,
+1.028418328,
+1.031334513,
+1.039983068,
+1.049263404,
+1.057485503,
+1.057287246,
+1.044,
+1.042998135,
+1.044243449,
+1.035720631,
+1.035233585,
+1.035943245,
+1.011730481,
+1.005310077,
+1.30288862,
+1.028797089,
+0.8449009735,
+1.305067782,
+1.056769666,
+0.9027852152,
+1.006116261,
+1.281701106,
+1.12840128,
+1.004737404,
+1.003299289,
+0.8301415657,
+1.008590933,
+1.005335142,
+1.099769176,
+1.005082404,
+1.007571271,
+1.128237674,
+1.007508668,
+1.012175179,
+1.012426769,
+1.012872995,
+1.061906644,
+1.164269038,
+1.003046054,
+1.081044023,
+1.001493101,
+1.041739293
 
 ]
 
 data_prefetcher = [ 
-0.0043  ,
-0.0122,
-0.0578,
-0.0235,
-0.3947,
-0.0156,
-0.0108,
-0.4978,
-0.4618,
-0.4143,
-0.0588,
-0.013,
-0.0714,
-0.1008,
-0.016,
-0.5559,
-0.556,
-0.5559,
-0.5561,
-0.5559,
-0.5561,
-0.5564,
-0.556,
-0.5562,
-0.5564,
-0.5561,
-0.5567,
-0.5562,
-0.5564,
-0.5563,
-0.5497,
-0.5499,
-0.5496,
-0.5288,
-0.5184,
-0.5181,
-0.545,
-0.5452,
-0.545,
-0.128,
-0.1182,
-0.0066,
-0.116,
-0.1234,
-0.0058,
-0.0254,
-0.2472,
-0.1182,
-0.0057,
-0.1363,
-0.1214,
-0.1182,
-0.0781,
-0.087,
-0.0125,
-0.0054,
-0.0553,
-0.0332,
-0.0032,
-0.0584,
-0.1062,
-0.1061,
-0.1062,
-0.2982,
-0.3812,
-0.0189,
-0.2769,
-0.0037
+1.039097995  ,
+1.019260702,
+1.228838931,
+1.072303797,
+1.102610835,
+1.061255221,
+1.04592559,
+1.158712215,
+1.130887998,
+1.099273354,
+1.027589224,
+1.059077285,
+1.029377696,
+1.123976023,
+1.009643307,
+1.022226845,
+1.026742522,
+1.050640873,
+1.048060463,
+1.100078515,
+1.004225234,
+1.044942997,
+1.059095003,
+1.033677468,
+0.9991690538,
+1.050026428,
+1.002248881,
+1.06383147,
+1.042039774,
+1.027768242,
+0.964548174,
+0.9727480474,
+0.9744975083,
+0.952416905,
+0.9592368883,
+0.9596416211,
+1.055636488,
+1.056742911,
+1.037032554,
+1.039399913,
+1.027124683,
+1.302288232,
+1.087432716,
+0.9007625256,
+1.30310341,
+1.062531424,
+0.9359381375,
+1.028041207,
+1.279620198,
+1.138121347,
+1.02528254,
+1.023888672,
+0.8645053015,
+1.028665368,
+1.011391849,
+1.091690353,
+1.027804353,
+1.021519387,
+1.097417794,
+1.026270431,
+1.039933216,
+1.039247381,
+1.043038713,
+1.104790358,
+1.209379891,
+1.00530403,
+1.12230884,
+0.9994339344,
+1.050090775
 ]
 
 # Calcula,te averages
 avg_baseline   = np.mean(data_baseline)
 avg_prefetcher = np.mean(data_prefetcher)
 
-plot_workloads  = workloads + ["Average"]
-plot_baseline   = data_baseline  + [avg_baseline]
-plot_prefetcher = data_prefetcher + [avg_prefetcher]
+plot_workloads  = workloads #+ ["Average"]
+plot_baseline   = data_baseline  #+ [avg_baseline]
+plot_prefetcher = data_prefetcher #+ [avg_prefetcher]
 
 # Figure parameters — exact Thesis.ipynb style
 scale = 1.5
@@ -250,7 +252,7 @@ params = {
     #'font.serif': ['Times', 'Times New Roman', 'Liberation Serif'],
     'patch.linewidth': 0.5,
     'patch.edgecolor': 'black',
-    'figure.figsize': [fig_width, fig_width * golden_mean * 0.75],
+    'figure.figsize': [fig_width, fig_width * golden_mean * 0.80],
     'figure.autolayout': True,
     'hatch.linewidth': 0.5,
     'hatch.color': 'black',
@@ -274,10 +276,10 @@ fig, ax = plt.subplots()
 color_baseline   = '#8C9EBC'
 color_prefetcher = '#394761'
 
-bars1 = ax.bar(x - bar_width/2, plot_baseline,   bar_width, label='DTLB', color=color_baseline,   edgecolor='black', linewidth=0.5)
-bars2 = ax.bar(x + bar_width/2, plot_prefetcher, bar_width, label='STLB', color=color_prefetcher, edgecolor='black', linewidth=0.5)
+bars1 = ax.bar(x - bar_width/2, plot_baseline,   bar_width, label='With LLC', color=color_baseline,   edgecolor='black', linewidth=0.5)
+bars2 = ax.bar(x + bar_width/2, plot_prefetcher, bar_width, label='Without LLC', color=color_prefetcher, edgecolor='black', linewidth=0.5)
 
-ax.set_ylabel('MPKI', fontsize=3 * scale)
+ax.set_ylabel('Speedup', fontsize=3 * scale)
 ax.set_xticks(x)
 ax.set_xticklabels(plot_workloads, rotation=90)
 ax.set_xlim(-1.0, n)
@@ -285,9 +287,9 @@ ax.set_xlim(-1.0, n)
 #ax.axhline(y=1.0, color='black', linewidth=0.65, linestyle='--', zorder=5)
 
 
-ax.set_ylim(0,1)
-ax.yaxis.set_major_locator(MultipleLocator(0.2))
-ax.yaxis.set_minor_locator(MultipleLocator(0.1))
+ax.set_ylim(0.8,1.3)
+ax.yaxis.set_major_locator(MultipleLocator(0.1))
+ax.yaxis.set_minor_locator(MultipleLocator(0.05))
 ax.tick_params(which='minor', length=2, color='black')
 
 # ── Collision-safe annotations for bars exceeding ylim ───────────────────────
@@ -338,12 +340,12 @@ for bar_x, height in overflow_bars:
 # ───────────────────────────────────────────────────────────────────────────
 
 ax.legend(
-    loc='lower center', bbox_to_anchor=(0.355, 1.02), ncol=2,
+    loc='lower center', bbox_to_anchor=(0.40, 1.02), ncol=2,
     frameon=True, facecolor='white', edgecolor='black', title_fontsize=3.0 * scale, framealpha=1.0, fancybox=False)
     
 
-out_name = "TLB_MPKI_48KB"
-root_dir = "../plots/cache_sensitivity/"
+out_name = "Speedup_of_8KB_L1D_without_LLC_over_8KB_L1D_with_LLC"
+root_dir = "../plots/cache_sensitivity/without_llc/"
 os.makedirs(root_dir, exist_ok=True)
 
 out_png = os.path.join(root_dir, f'{out_name}.png')

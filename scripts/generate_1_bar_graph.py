@@ -75,79 +75,82 @@ workloads = [
 ]
 
 data = [
-    1.025142921,
-1.010058164,
-1.024061634,
-1.03477979,
-1.039778979,
-1.031110606,
-1.033831393,
-1.08688761,
-1.060767134,
-1.034589615,
-1.026019813,
-0.9971266816,
-1.026219986,
-1.009575487,
-1.005962032,
-1.008552187,
-1.010966692,
-1.048215521,
-1.041203823,
-1.099424009,
-0.9830139917,
-1.039126798,
-1.058845541,
-1.020951869,
-0.9781638662,
-1.046569094,
-0.9820166773,
-1.06340031,
-1.034835867,
-1.01193091,
-0.9221892933,
-0.9278713152,
-0.9274627512,
-0.9138620909,
-0.9185220877,
-0.9189343371,
-1.039659322,
-1.042172077,
-1.022184801,
-1.036790685,
-1.02574985,
-0.9998499028,
-1.061600156,
-1.082551769,
-0.9989244501,
-1.006159084,
-1.040253022,
-1.026112735,
-0.9987922002,
-1.007388905,
-1.023476964,
-1.022527973,
-1.056543039,
-1.020132287,
-1.008442202,
-0.9912725816,
-1.0252517,
-1.017995341,
-0.9744674943,
-1.02243685,
-1.027449805,
-1.029018602,
-1.031169812,
-1.040186923,
-1.031091596,
-1.002833538,
-1.039498589,
-0.9903850887,
-1.01609431
+1.016815497,
+1.010206388,
+1.008461707,
+1.017683072,
+1.039406279,
+1.017612796,
+1.021237194,
+1.085446924,
+1.057144825,
+1.035993462,
+1.003053541,
+0.9993248634,
+0.99895287,
+0.9964849433,
+1.002930374,
+1.000390097,
+1.000446865,
+1.000277784,
+1.000399718,
+1.000151341,
+1.000370119,
+1.000375614,
+1.000349163,
+1.000333737,
+1.000310324,
+1.000361736,
+1.000244486,
+1.000222755,
+1.000343743,
+1.000415917,
+1.000327857,
+1.000630583,
+1.000740057,
+1.000257335,
+1.000559468,
+1.00061144,
+1.002630366,
+1.00257697,
+1.002718198,
+1.031796859,
+1.024711012,
+1.000104414,
+1.030077842,
+1.027703673,
+0.9999478169,
+1.003442753,
+1.01559573,
+1.026112451,
+0.9999636971,
+1.005482471,
+1.025773703,
+1.024808941,
+1.017640612,
+1.021724326,
+1.003115777,
+0.9953519945,
+1.003684601,
+1.00074538,
+0.9969522781,
+1.001509609,
+1.030873616,
+1.030611291,
+1.031646919,
+1.035931328,
+1.030926783,
+1.001874464,
+1.031617984,
+0.9954053167,
+1.011218003
 ]
 
 # Calculate arithmetic average
 avg_val = sum(data) / len(data)
+plot_workloads  = workloads #+ ["Average"]
+plot_data   = data  #+ [avg_val]
+
 
 # Set parameters according to workspace styles
 scale = 1.5
@@ -184,37 +187,37 @@ params = {
 plt.rcParams.update(params)
 
 # Create figure
-x_indices = np.arange(len(workloads))
+x_indices = np.arange(len(plot_workloads))
 width = 0.6  # Width of the bars
 
 fig, ax = plt.subplots()
 
 # Colors mapping to the palette:
 # Use #52688F for standard workload bars, and #262f40 for the Average bar
-colors_list = ["#8C9EBC"] * (len(workloads) - 1) + ['#262f40']   #86A4DA (GOOD COLOUR)
+colors_list = ["#8C9EBC"] * (len(plot_workloads) - 1) + ['#262f40']   #86A4DA (GOOD COLOUR)
 
 # Draw bars
-rects = ax.bar(x_indices, data, width, color=colors_list, edgecolor='black', linewidth=0.5)
+rects = ax.bar(x_indices, plot_data, width, color=colors_list, edgecolor='black', linewidth=0.5)
 
 # Labeling and details
-ax.set_ylabel('Speedup', fontsize=4.0 * scale)
+ax.set_ylabel('Speedup over \nbaseline', fontsize=4.0 * scale)
 #ax.set_xlabel('SPEC Workload')  
 ax.set_xticks(x_indices)
-ax.set_xticklabels(workloads, rotation=90)
+ax.set_xticklabels(plot_workloads, rotation=90)
 
 
 # Baseline reference line at y = 1.0
 ax.axhline(y=1.0, color='black', linewidth=0.65, linestyle='--', zorder=5)
 
 # Adjust limits (set y limit to 100 as requested)
-ylim_max = 1.2
-ax.set_xlim(-1.0, len(workloads))
-ax.set_ylim(0.8,ylim_max)
+ylim_max = 1.10
+ax.set_xlim(-1.0, len(plot_workloads))
+ax.set_ylim(0.96,ylim_max)
 
 # Set y-axis ticks (major ticks every 10, minor ticks every 2)
 from matplotlib.ticker import MultipleLocator
-ax.yaxis.set_major_locator(MultipleLocator(0.1))
-ax.yaxis.set_minor_locator(MultipleLocator(0.05))
+ax.yaxis.set_major_locator(MultipleLocator(0.04))
+ax.yaxis.set_minor_locator(MultipleLocator(0.02))
 ax.tick_params(which='minor', length=2, color='black')
 
 # Annotate bars that exceed the y-limit of 100 using arrows with 90-degree rotated labels
@@ -235,7 +238,7 @@ for rect in rects:
             color='black',
             rotation=90
         )
-out_name = 'Speedup_48KB_L1D_without_LLC_over_48KB_L1D_with_LLC'
+out_name = 'Speedup_Bingo_over_no_prefetching'
 sample_dir = "../plots/cache_sensitivity/without_llc/"
 os.makedirs(sample_dir, exist_ok=True)
 

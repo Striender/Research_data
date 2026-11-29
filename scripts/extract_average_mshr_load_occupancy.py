@@ -21,12 +21,11 @@ except ImportError:
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
-DEFAULT_RESULTS_DIR = PROJECT_ROOT / "results_bingo/removing_llc/"
+DEFAULT_RESULTS_DIR = PROJECT_ROOT / "BPS1/Utility_of_Prefetchers/Spec"
 DEFAULT_OUTPUT_FILE = (
     PROJECT_ROOT
-    / "Excel_Output"
-    / "removing_llc"
-    / "average_mshr_load_occupancy.xlsx"
+    / "Excel_Output/BPS1"
+    / "Spec_type_average_mshr_load_occupancy.xlsx"
 )
 
 CACHES = ("L1D", "L2C", "LLC")
