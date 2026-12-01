@@ -3,6 +3,9 @@
 #include "ooo_cpu.h"
 #include "uncore.h"
 #include "reuse_distance.h"
+#ifdef LINE_REUSE_PROFILE
+#include "line_reuse_profiler.h"
+#endif
 
 #include <vector>
 
@@ -1840,6 +1843,9 @@ void CACHE::handle_read()
                     {
                         reuse_distance_access(read_cpu, RQ.entry[index].full_addr, RQ.entry[index].type);
                         l1d_prefetcher_operate(RQ.entry[index].full_addr, RQ.entry[index].ip, 1, RQ.entry[index].type, RQ.entry[index].critical_ip_flag);
+#ifdef LINE_REUSE_PROFILE
+                        line_profile_hit(read_cpu, RQ.entry[index].address, RQ.entry[index].ip, current_core_cycle[read_cpu]);
+#endif
                     }
                     // RQ.entry[index].instr_id);
                     else if ((cache_type == IS_L2C) && (RQ.entry[index].type != PREFETCH_TRANSLATION) && (RQ.entry[index].instruction == 0) && (RQ.entry[index].type != LOAD_TRANSLATION) && (RQ.entry[index].type != PREFETCH_TRANSLATION) && (RQ.entry[index].type != TRANSLATION_FROM_L1D))
@@ -2510,6 +2516,9 @@ void CACHE::handle_read()
                         {
                             reuse_distance_access(read_cpu, RQ.entry[index].full_addr, RQ.entry[index].type);
                             l1d_prefetcher_operate(RQ.entry[index].full_addr, RQ.entry[index].ip, 0, RQ.entry[index].type, RQ.entry[index].critical_ip_flag);
+#ifdef LINE_REUSE_PROFILE
+                            line_profile_miss(read_cpu, RQ.entry[index].address, RQ.entry[index].ip, current_core_cycle[read_cpu]);
+#endif
                         }
                         else if ((cache_type == IS_L2C) && (RQ.entry[index].type != PREFETCH_TRANSLATION) && (RQ.entry[index].instruction == 0) && (RQ.entry[index].type != LOAD_TRANSLATION) && (RQ.entry[index].type != PREFETCH_TRANSLATION) && (RQ.entry[index].type != TRANSLATION_FROM_L1D))
                         {
@@ -3139,8 +3148,23 @@ void CACHE::fill_cache(uint32_t set, uint32_t way, PACKET *packet)
     // Neeraj: on cache fill , reset the reuse counter to 0
     if (cache_type == IS_L1D || cache_type == IS_L2C || cache_type == IS_LLC)
     {
+#ifdef LINE_REUSE_PROFILE
+        if (cache_type == IS_L1D && block[set][way].valid && warmup_complete[packet->cpu])
+        {
+            uint64_t v_evicted_line = 0;
+            auto ppage_check = inverse_table.find(block[set][way].address >> (LOG2_PAGE_SIZE - LOG2_BLOCK_SIZE));
+            if (ppage_check != inverse_table.end()) {
+                uint64_t v_evicted_addr = ((ppage_check->second) << LOG2_PAGE_SIZE) | ((block[set][way].address << LOG2_BLOCK_SIZE) & ((1 << LOG2_PAGE_SIZE) - 1));
+                v_evicted_line = v_evicted_addr >> LOG2_BLOCK_SIZE;
+            }
+            if (v_evicted_line != 0)
+                line_profile_eviction(packet->cpu, v_evicted_line, block[set][way].reuse_counter, current_core_cycle[packet->cpu]);
+        }
+#endif
+
         if (block[set][way].valid && warmup_complete[packet->cpu] && block[set][way].warmup == 0)
         {   
+
             //if(NAME == "L1D" && (block[set][way].type == LOAD && block[set][way].is_prefetched == 0)){
             //    cout << NAME << " " << "Demand   "
             //         //<< " IP: 0x" << hex << block[set][way].ip

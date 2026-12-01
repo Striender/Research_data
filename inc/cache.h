@@ -182,6 +182,11 @@ class CACHE : public MEMORY {
     std::map<uint64_t, uint64_t> demand_line_reuse_count;
 
     // ----------------------------------------------------
+    // L1D LINE REUSE & CONTINUITY PROFILER
+    // ----------------------------------------------------
+    //#define LINE_REUSE_PROFILE 1
+
+    // ----------------------------------------------------
     // L1D ZERO-REUSE ORACLE & HARDWARE BYPASS
     // ----------------------------------------------------
     //#define L1D_BYPASS 1

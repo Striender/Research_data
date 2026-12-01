@@ -4,6 +4,9 @@
 #include "ooo_cpu.h"
 #include "uncore.h"
 #include "reuse_distance.h"
+#ifdef LINE_REUSE_PROFILE
+#include "line_reuse_profiler.h"
+#endif
 #include <fstream>
 #include <string.h>
 #include <sstream>
@@ -721,6 +724,9 @@ void finish_warmup()
     reset_l2c_pollution_stats();
     reset_llc_pollution_stats();
     reuse_distance_clear();
+#ifdef LINE_REUSE_PROFILE
+    line_profile_clear();
+#endif
     
     //if SMS is running
     if(sms_on){
@@ -2166,6 +2172,9 @@ int main(int argc, char** argv)
     uncore.LLC.llc_prefetcher_final_stats();
 #endif
     reuse_distance_final_stats();
+#ifdef LINE_REUSE_PROFILE
+    line_profile_final_stats();
+#endif
 
 #ifdef SANITY_CHECK
 	for(uint32_t i = 0; i < NUM_CPUS; i++)
