@@ -53,6 +53,7 @@ FLAG_GROUPS = [
         "Debug & Profiling Flags",
         [
             ("LINE_REUSE_PROFILE", "inc/cache.h", "L1D cache line reuse & lifecycle continuity profiler"),
+            ("DRAM_ROW_MISS_PROOF", "inc/champsim.h", "DRAM RQ row-buffer miss attribution & interleaving profiler"),
             ("SANITY_CHECK", "inc/champsim.h", "Runtime sanity assertions"),
             ("DEBUG_PRINT", "inc/champsim.h", "Verbose debug logging (DP macro)"),
             ("PRINT_QUEUE_TRACE", "inc/champsim.h", "Trace specific instruction through queues"),

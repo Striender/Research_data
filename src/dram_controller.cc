@@ -43,12 +43,24 @@ void MEMORY_CONTROLLER::reset_remain_requests(PACKET_QUEUE *queue, uint32_t chan
             // update open row
             if ((bank_request[op_channel][op_rank][op_bank].cycle_available - tCAS) <= current_core_cycle[op_cpu])
                 bank_request[op_channel][op_rank][op_bank].open_row = op_row;
-            else
+            else {
+#ifdef DRAM_ROW_MISS_PROOF
+                bank_request[op_channel][op_rank][op_bank].pre_reset_row = op_row;
+                bank_request[op_channel][op_rank][op_bank].open_source = 3;
+#endif
                 bank_request[op_channel][op_rank][op_bank].open_row = UINT32_MAX;
+            }
 
             // this bank is ready for another DRAM request
             bank_request[op_channel][op_rank][op_bank].request_index = -1;
             bank_request[op_channel][op_rank][op_bank].row_buffer_hit = 0;
+#ifdef DRAM_ROW_MISS_PROOF
+            bank_request[op_channel][op_rank][op_bank].scheduled_miss_cause = 0;
+            bank_request[op_channel][op_rank][op_bank].scheduled_would_hit_last_read = 0;
+            bank_request[op_channel][op_rank][op_bank].scheduled_would_hit_pre_reset = 0;
+            bank_request[op_channel][op_rank][op_bank].scheduled_is_read_reopen = 0;
+            bank_request[op_channel][op_rank][op_bank].scheduled_reopen_gap = 0;
+#endif
             bank_request[op_channel][op_rank][op_bank].working = 0;
             bank_request[op_channel][op_rank][op_bank].cycle_available = current_core_cycle[op_cpu];
             if (bank_request[op_channel][op_rank][op_bank].is_write) {
@@ -387,11 +399,63 @@ void MEMORY_CONTROLLER::schedule(PACKET_QUEUE *queue)
             bank_request[op_channel][op_rank][op_bank].is_write = 1;
             bank_request[op_channel][op_rank][op_bank].is_read = 0;
             scheduled_writes[op_channel]++;
+#ifdef DRAM_ROW_MISS_PROOF
+            bank_request[op_channel][op_rank][op_bank].open_source = 2;
+#endif
         }
         else {
             bank_request[op_channel][op_rank][op_bank].is_write = 0;
             bank_request[op_channel][op_rank][op_bank].is_read = 1;
             scheduled_reads[op_channel]++;
+#ifdef DRAM_ROW_MISS_PROOF
+            BANK_REQUEST &br = bank_request[op_channel][op_rank][op_bank];
+            br.scheduled_miss_cause = 0;
+            br.scheduled_would_hit_last_read = 0;
+            br.scheduled_would_hit_pre_reset = 0;
+            br.scheduled_is_read_reopen = 0;
+            br.scheduled_reopen_gap = 0;
+
+            if (row_buffer_hit == 0) {
+                if (br.open_source == 0) {
+                    br.scheduled_miss_cause = 0; // Cold
+                } else if (br.open_source == 3) {
+                    br.scheduled_miss_cause = 1; // Mode-switch reset closed row
+                    br.scheduled_would_hit_pre_reset = (op_row == br.pre_reset_row) ? 1 : 0;
+                    br.scheduled_would_hit_last_read = (op_row == br.last_read_row) ? 1 : 0;
+                } else if (br.open_source == 2) {
+                    br.scheduled_miss_cause = 2; // Write (WQ) clobbered row
+                    br.scheduled_would_hit_last_read = (op_row == br.last_read_row) ? 1 : 0;
+                } else {
+                    br.scheduled_miss_cause = 3; // Read-vs-Read conflict
+                }
+
+                auto it_seen = row_last_read_cycle[op_channel][op_rank][op_bank].find(op_row);
+                if (it_seen != row_last_read_cycle[op_channel][op_rank][op_bank].end()) {
+                    br.scheduled_is_read_reopen = 1;
+                    br.scheduled_reopen_gap = (current_core_cycle[op_cpu] >= it_seen->second)
+                        ? (current_core_cycle[op_cpu] - it_seen->second)
+                        : 0;
+                }
+
+                // Count how many other unscheduled RQ entries currently match op_row in the same bank
+                uint64_t same_row_buddies = 0;
+                for (uint32_t qidx = 0; qidx < queue->SIZE; qidx++) {
+                    if ((int)qidx == oldest_index || queue->entry[qidx].scheduled)
+                        continue;
+                    uint64_t qaddr = queue->entry[qidx].address;
+                    if (qaddr == 0)
+                        continue;
+                    if (dram_get_rank(qaddr) == op_rank &&
+                        dram_get_bank(qaddr) == op_bank &&
+                        dram_get_row(qaddr) == op_row) {
+                        same_row_buddies++;
+                    }
+                }
+                rq_same_row_in_queue_at_miss_sum[op_channel] += same_row_buddies;
+                rq_miss_schedule_samples[op_channel]++;
+            }
+            br.open_source = 1;
+#endif
         }
 
         // update open row
@@ -428,9 +492,11 @@ void MEMORY_CONTROLLER::process(PACKET_QUEUE *queue)
              op_channel = dram_get_channel(op_addr), 
              op_rank = dram_get_rank(op_addr), 
              op_bank = dram_get_bank(op_addr);
+#if defined(DEBUG_PRINT) || defined(DRAM_ROW_MISS_PROOF)
+    uint32_t op_row = dram_get_row(op_addr);
+#endif
 #ifdef DEBUG_PRINT
-    uint32_t op_row = dram_get_row(op_addr), 
-             op_column = dram_get_column(op_addr);
+    uint32_t op_column = dram_get_column(op_addr);
 #endif
 
     // sanity check
@@ -481,6 +547,54 @@ void MEMORY_CONTROLLER::process(PACKET_QUEUE *queue)
                     queue->ROW_BUFFER_HIT++;
                 else
                     queue->ROW_BUFFER_MISS++;
+
+#ifdef DRAM_ROW_MISS_PROOF
+                {
+                    BANK_REQUEST &br = bank_request[op_channel][op_rank][op_bank];
+                    if (br.row_buffer_hit) {
+                        rq_current_run_hits[op_channel][op_rank][op_bank]++;
+                    } else {
+                        if (rq_has_active_run[op_channel][op_rank][op_bank]) {
+                            uint64_t rh = rq_current_run_hits[op_channel][op_rank][op_bank];
+                            if (rh == 0)       rq_run_bins[op_channel][0]++;
+                            else if (rh <= 3)  rq_run_bins[op_channel][1]++;
+                            else if (rh <= 15) rq_run_bins[op_channel][2]++;
+                            else               rq_run_bins[op_channel][3]++;
+                            rq_run_total_activations[op_channel]++;
+                        }
+                        rq_has_active_run[op_channel][op_rank][op_bank] = 1;
+                        rq_current_run_hits[op_channel][op_rank][op_bank] = 0;
+
+                        if (br.scheduled_miss_cause == 0) {
+                            rq_miss_cold[op_channel]++;
+                        } else if (br.scheduled_miss_cause == 1) {
+                            rq_miss_mode_switch[op_channel]++;
+                            if (br.scheduled_would_hit_last_read)
+                                rq_miss_mode_switch_would_hit_last_read[op_channel]++;
+                            if (br.scheduled_would_hit_pre_reset)
+                                rq_miss_mode_switch_would_hit_pre_reset[op_channel]++;
+                        } else if (br.scheduled_miss_cause == 2) {
+                            rq_miss_write_clobber[op_channel]++;
+                            if (br.scheduled_would_hit_last_read)
+                                rq_miss_write_clobber_broke_read_hit[op_channel]++;
+                        } else {
+                            rq_miss_read_conflict[op_channel]++;
+                            if (br.scheduled_is_read_reopen)
+                                rq_miss_read_conflict_reopen[op_channel]++;
+                        }
+
+                        if (br.scheduled_is_read_reopen) {
+                            rq_miss_any_reopen[op_channel]++;
+                            rq_reopen_gap_sum[op_channel] += br.scheduled_reopen_gap;
+                            rq_reopen_gap_count[op_channel]++;
+                        }
+                    }
+
+                    br.last_read_row = op_row;
+                    read_rows_seen[op_channel][op_rank][op_bank].insert(op_row);
+                    row_last_read_cycle[op_channel][op_rank][op_bank][op_row] = current_core_cycle[op_cpu];
+                }
+#endif
 
                 // this bank is ready for another DRAM request
                 bank_request[op_channel][op_rank][op_bank].request_index = -1;
@@ -908,3 +1022,116 @@ void MEMORY_CONTROLLER::print_DRAM_busy_stats()
 		}
 	}
 }
+
+#ifdef DRAM_ROW_MISS_PROOF
+void MEMORY_CONTROLLER::reset_dram_proof_stats()
+{
+    for (uint32_t c = 0; c < DRAM_CHANNELS; c++) {
+        rq_miss_cold[c] = 0;
+        rq_miss_mode_switch[c] = 0;
+        rq_miss_write_clobber[c] = 0;
+        rq_miss_read_conflict[c] = 0;
+
+        rq_miss_mode_switch_would_hit_last_read[c] = 0;
+        rq_miss_mode_switch_would_hit_pre_reset[c] = 0;
+        rq_miss_write_clobber_broke_read_hit[c] = 0;
+        rq_miss_read_conflict_reopen[c] = 0;
+        rq_miss_any_reopen[c] = 0;
+        rq_reopen_gap_sum[c] = 0;
+        rq_reopen_gap_count[c] = 0;
+        rq_same_row_in_queue_at_miss_sum[c] = 0;
+        rq_miss_schedule_samples[c] = 0;
+
+        for (int b = 0; b < 4; b++)
+            rq_run_bins[c][b] = 0;
+        rq_run_total_activations[c] = 0;
+
+        for (uint32_t r = 0; r < DRAM_RANKS; r++) {
+            for (uint32_t bk = 0; bk < DRAM_BANKS; bk++) {
+                rq_current_run_hits[c][r][bk] = 0;
+                rq_has_active_run[c][r][bk] = 0;
+                read_rows_seen[c][r][bk].clear();
+                row_last_read_cycle[c][r][bk].clear();
+
+                bank_request[c][r][bk].open_source = 0;
+                bank_request[c][r][bk].scheduled_miss_cause = 0;
+                bank_request[c][r][bk].scheduled_would_hit_last_read = 0;
+                bank_request[c][r][bk].scheduled_would_hit_pre_reset = 0;
+                bank_request[c][r][bk].scheduled_is_read_reopen = 0;
+                bank_request[c][r][bk].scheduled_reopen_gap = 0;
+                bank_request[c][r][bk].last_read_row = UINT32_MAX;
+                bank_request[c][r][bk].pre_reset_row = UINT32_MAX;
+            }
+        }
+    }
+}
+
+void MEMORY_CONTROLLER::print_dram_proof_stats()
+{
+    cout << endl << "=== DRAM RQ ROW_BUFFER_MISS ATTRIBUTION PROOF ===" << endl;
+    for (uint32_t c = 0; c < DRAM_CHANNELS; c++) {
+        uint64_t total_miss = RQ[c].ROW_BUFFER_MISS;
+        uint64_t total_hit  = RQ[c].ROW_BUFFER_HIT;
+        uint64_t sum_causes = rq_miss_cold[c] + rq_miss_mode_switch[c] + rq_miss_write_clobber[c] + rq_miss_read_conflict[c];
+
+        uint64_t unique_rows = 0;
+        uint64_t bins[4] = {rq_run_bins[c][0], rq_run_bins[c][1], rq_run_bins[c][2], rq_run_bins[c][3]};
+        uint64_t total_acts = rq_run_total_activations[c];
+        for (uint32_t r = 0; r < DRAM_RANKS; r++) {
+            for (uint32_t bk = 0; bk < DRAM_BANKS; bk++) {
+                unique_rows += read_rows_seen[c][r][bk].size();
+                if (rq_has_active_run[c][r][bk]) {
+                    uint64_t rh = rq_current_run_hits[c][r][bk];
+                    if (rh == 0)       bins[0]++;
+                    else if (rh <= 3)  bins[1]++;
+                    else if (rh <= 15) bins[2]++;
+                    else               bins[3]++;
+                    total_acts++;
+                }
+            }
+        }
+
+        auto pct = [](uint64_t num, uint64_t den) -> double {
+            return den ? (100.0 * static_cast<double>(num) / static_cast<double>(den)) : 0.0;
+        };
+
+        cout << "CHANNEL " << c << " RQ_ROW_MISS: " << total_miss
+             << " (Attributed Sum: " << sum_causes << ", RQ_ROW_HIT: " << total_hit << ")" << endl;
+        cout << "  1. Cold Bank Misses:          " << rq_miss_cold[c]
+             << " (" << pct(rq_miss_cold[c], total_miss) << "%)" << endl;
+        cout << "  2. Mode-Switch Closed Misses: " << rq_miss_mode_switch[c]
+             << " (" << pct(rq_miss_mode_switch[c], total_miss) << "%)"
+             << " | would_hit_pre_reset: " << rq_miss_mode_switch_would_hit_pre_reset[c]
+             << ", would_hit_last_read: " << rq_miss_mode_switch_would_hit_last_read[c] << endl;
+        cout << "  3. Write (WQ) Clobbered:      " << rq_miss_write_clobber[c]
+             << " (" << pct(rq_miss_write_clobber[c], total_miss) << "%)"
+             << " | directly_broke_same_read_row: " << rq_miss_write_clobber_broke_read_hit[c]
+             << " (" << pct(rq_miss_write_clobber_broke_read_hit[c], total_miss) << "% of all misses)" << endl;
+        cout << "  4. Read-vs-Read Conflicts:    " << rq_miss_read_conflict[c]
+             << " (" << pct(rq_miss_read_conflict[c], total_miss) << "%)"
+             << " | reopen_of_previously_read_row: " << rq_miss_read_conflict_reopen[c]
+             << " (" << pct(rq_miss_read_conflict_reopen[c], rq_miss_read_conflict[c]) << "% of read conflicts)" << endl;
+
+        cout << "  --- Stream-Thinning & Interleaving Metrics ---" << endl;
+        cout << "  Unique Read Rows Touched:     " << unique_rows
+             << " | Activations per Unique Row: "
+             << (unique_rows ? (static_cast<double>(total_miss) / static_cast<double>(unique_rows)) : 0.0) << "x" << endl;
+        cout << "  Total Re-open Misses (Any):   " << rq_miss_any_reopen[c]
+             << " (" << pct(rq_miss_any_reopen[c], total_miss) << "%)"
+             << " | Avg Gap Since Last Read on Row: "
+             << (rq_reopen_gap_count[c] ? (static_cast<double>(rq_reopen_gap_sum[c]) / static_cast<double>(rq_reopen_gap_count[c])) : 0.0)
+             << " cycles" << endl;
+        cout << "  Avg Same-Row Buddies in RQ at Miss Schedule: "
+             << (rq_miss_schedule_samples[c] ? (static_cast<double>(rq_same_row_in_queue_at_miss_sum[c]) / static_cast<double>(rq_miss_schedule_samples[c])) : 0.0)
+             << " (samples: " << rq_miss_schedule_samples[c] << ")" << endl;
+        cout << "  Avg RQ Hits per Row Activation: "
+             << (total_acts ? (static_cast<double>(total_hit) / static_cast<double>(total_acts)) : 0.0) << endl;
+        cout << "  Read Run-Length Distribution (hits per activation, total=" << total_acts << "):"
+             << " 0_hits=" << bins[0] << " (" << pct(bins[0], total_acts) << "%),"
+             << " 1-3=" << bins[1] << " (" << pct(bins[1], total_acts) << "%),"
+             << " 4-15=" << bins[2] << " (" << pct(bins[2], total_acts) << "%),"
+             << " 16+=" << bins[3] << " (" << pct(bins[3], total_acts) << "%)" << endl;
+    }
+    cout << "================================================" << endl;
+}
+#endif

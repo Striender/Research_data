@@ -27,6 +27,9 @@
 #define DRC_BYPASS
 //#define NO_CRC2_COMPILE
 
+// DRAM RQ row-buffer miss attribution & interleaving profiler (comment out to disable)
+#define DRAM_ROW_MISS_PROOF 1
+
 // LLC REMOVAL KNOB (1: Connect L2 directly to DRAM; 0: Standard LLC hierarchy)
 //#define REMOVE_LLC 1
 //#ifndef define_remove_llc

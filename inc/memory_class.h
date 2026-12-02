@@ -70,6 +70,18 @@ class BANK_REQUEST {
 
     int request_index;
 
+#ifdef DRAM_ROW_MISS_PROOF
+    // Proof attribution for RQ ROW_BUFFER_MISS
+    uint8_t  open_source;                   // 0=none/cold, 1=RQ read, 2=WQ write, 3=mode-switch reset
+    uint8_t  scheduled_miss_cause;          // 0=cold, 1=mode_switch, 2=write_clobber, 3=read_conflict
+    uint8_t  scheduled_would_hit_last_read; // 1 if op_row == last_read_row when clobbered/reset
+    uint8_t  scheduled_would_hit_pre_reset; // 1 if op_row == pre_reset_row when reset
+    uint8_t  scheduled_is_read_reopen;      // 1 if op_row was already seen in ROI RQ reads
+    uint64_t scheduled_reopen_gap;          // cycles since op_row was last read in ROI
+    uint32_t last_read_row;                 // most recent RQ read row on this bank
+    uint32_t pre_reset_row;                 // row before reset_remain_requests() closed bank
+#endif
+
     BANK_REQUEST() {
         cycle_available = 0;
         address = 0;
@@ -85,6 +97,17 @@ class BANK_REQUEST {
         is_read = 0;
 
         request_index = -1;
+
+#ifdef DRAM_ROW_MISS_PROOF
+        open_source = 0;
+        scheduled_miss_cause = 0;
+        scheduled_would_hit_last_read = 0;
+        scheduled_would_hit_pre_reset = 0;
+        scheduled_is_read_reopen = 0;
+        scheduled_reopen_gap = 0;
+        last_read_row = UINT32_MAX;
+        pre_reset_row = UINT32_MAX;
+#endif
     };
 };
 

@@ -3,6 +3,11 @@
 
 #include "memory_class.h"
 
+#ifdef DRAM_ROW_MISS_PROOF
+#include <unordered_map>
+#include <unordered_set>
+#endif
+
 // DRAM configuration
 #define DRAM_CHANNEL_WIDTH 8 // 8B
 #define DRAM_WQ_SIZE 64
@@ -41,6 +46,34 @@ class MEMORY_CONTROLLER : public MEMORY {
     uint64_t queue_occupancy_samples[DRAM_CHANNELS];
 
     BANK_REQUEST bank_request[DRAM_CHANNELS][DRAM_RANKS][DRAM_BANKS];
+
+#ifdef DRAM_ROW_MISS_PROOF
+    // Exact mutually-exclusive attribution of RQ ROW_BUFFER_MISS (sums to RQ.ROW_BUFFER_MISS)
+    uint64_t rq_miss_cold[DRAM_CHANNELS];
+    uint64_t rq_miss_mode_switch[DRAM_CHANNELS];
+    uint64_t rq_miss_write_clobber[DRAM_CHANNELS];
+    uint64_t rq_miss_read_conflict[DRAM_CHANNELS];
+
+    // Causal sub-proof counters
+    uint64_t rq_miss_mode_switch_would_hit_last_read[DRAM_CHANNELS];
+    uint64_t rq_miss_mode_switch_would_hit_pre_reset[DRAM_CHANNELS];
+    uint64_t rq_miss_write_clobber_broke_read_hit[DRAM_CHANNELS];
+    uint64_t rq_miss_read_conflict_reopen[DRAM_CHANNELS];
+    uint64_t rq_miss_any_reopen[DRAM_CHANNELS];
+    uint64_t rq_reopen_gap_sum[DRAM_CHANNELS];
+    uint64_t rq_reopen_gap_count[DRAM_CHANNELS];
+    uint64_t rq_same_row_in_queue_at_miss_sum[DRAM_CHANNELS];
+    uint64_t rq_miss_schedule_samples[DRAM_CHANNELS];
+
+    // Per-activation read run length tracking (how many RQ hits before row closes)
+    uint64_t rq_current_run_hits[DRAM_CHANNELS][DRAM_RANKS][DRAM_BANKS];
+    uint8_t  rq_has_active_run[DRAM_CHANNELS][DRAM_RANKS][DRAM_BANKS];
+    uint64_t rq_run_bins[DRAM_CHANNELS][4]; // 0=0 hits, 1=1-3 hits, 2=4-15 hits, 3=16+ hits
+    uint64_t rq_run_total_activations[DRAM_CHANNELS];
+
+    std::unordered_set<uint32_t> read_rows_seen[DRAM_CHANNELS][DRAM_RANKS][DRAM_BANKS];
+    std::unordered_map<uint32_t, uint64_t> row_last_read_cycle[DRAM_CHANNELS][DRAM_RANKS][DRAM_BANKS];
+#endif
 
     // queues
     PACKET_QUEUE WQ[DRAM_CHANNELS], RQ[DRAM_CHANNELS];
@@ -82,6 +115,10 @@ class MEMORY_CONTROLLER : public MEMORY {
         }
 
         fill_level = FILL_DRAM;
+
+#ifdef DRAM_ROW_MISS_PROOF
+        reset_dram_proof_stats();
+#endif
     };
 
     // destructor
@@ -107,6 +144,10 @@ class MEMORY_CONTROLLER : public MEMORY {
          reset_remain_requests(PACKET_QUEUE *queue, uint32_t channel),
 	 print_DRAM_busy_stats(),
          reset_queue_occupancy_stats();
+#ifdef DRAM_ROW_MISS_PROOF
+    void reset_dram_proof_stats(),
+         print_dram_proof_stats();
+#endif
 
     uint32_t dram_get_channel(uint64_t address),
              dram_get_rank   (uint64_t address),

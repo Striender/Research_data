@@ -602,6 +602,9 @@ void print_dram_stats()
         cout << " AVG_CONGESTED_CYCLE: -" << endl;
 
     uncore.DRAM.print_DRAM_busy_stats();
+#ifdef DRAM_ROW_MISS_PROOF
+    uncore.DRAM.print_dram_proof_stats();
+#endif
 }
 
 void reset_cache_stats(uint32_t cpu, CACHE *cache)
@@ -802,6 +805,9 @@ void finish_warmup()
         uncore.DRAM.WQ[i].ROW_BUFFER_MISS = 0;
     }
     uncore.DRAM.reset_queue_occupancy_stats();
+#ifdef DRAM_ROW_MISS_PROOF
+    uncore.DRAM.reset_dram_proof_stats();
+#endif
 
     // set actual cache latency
     for (uint32_t i=0; i<NUM_CPUS; i++) {
